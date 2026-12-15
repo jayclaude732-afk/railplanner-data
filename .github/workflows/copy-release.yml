@@ -1,0 +1,26 @@
+name: Copy first timetable release
+
+# Seeds this repository with the newest packs from the previous one, so the app works before
+# the first weekly build here. Runs when this file is first pushed, or from "Run workflow".
+on:
+  push:
+    paths: [".github/workflows/copy-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: abhayclaude910-cyber/railplanner-data
+        run: |
+          TAG=$(gh release view -R "$SOURCE" --json tagName -q .tagName)
+          gh release download "$TAG" -R "$SOURCE" -D out
+          sed -i "s|$SOURCE|$GITHUB_REPOSITORY|g" out/manifest.json
+          gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" \
+            --title "Timetable packs (copy of $TAG)" --notes-file out/report.txt --latest
